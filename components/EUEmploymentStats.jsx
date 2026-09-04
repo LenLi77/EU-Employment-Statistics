@@ -688,52 +688,78 @@ export default function EUEmploymentStats() {
           </div>
         </div>
 
-        {/* Footer */}
-        <div style={{
-          marginTop: '32px',
-          padding: '20px',
-          background: 'white',
-          borderRadius: '12px',
-          border: '1px solid #e5e7eb'
-        }}>
-          <h3 style={{ fontSize: '14px', fontWeight: 600, color: '#111827', marginBottom: '12px' }}>
-            Data Sources
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px', fontSize: '13px', color: '#6b7280' }}>
-            <div>
-              <strong>Average Salary:</strong> OECD Average Annual Wages (most EU countries), 
-              Baltic national statistics offices (EE, LV, LT)
-            </div>
-            <div>
-              <strong>Unemployment:</strong> Eurostat (une_rt_m) - Monthly, seasonally adjusted
-            </div>
-            <div>
-              <strong>Employment:</strong> Eurostat (lfsi_emp_a) - Annual labour force survey
-            </div>
-            <div>
-              <strong>Minimum Wage:</strong> Eurostat + national sources (January 2025)
-            </div>
-            <div>
-              <strong>Income Tax:</strong> Official government sources (2024 rates)
-            </div>
-          </div>
-          
-          {data?.metadata?.balticOverrides && (
-            <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
-              <h4 style={{ fontSize: '13px', fontWeight: 600, color: '#111827', marginBottom: '8px' }}>
-                Baltic Data Updates
-              </h4>
-              <div style={{ display: 'flex', gap: '24px', fontSize: '12px', color: '#6b7280' }}>
-                {Object.entries(data.metadata.balticOverrides).map(([code, info]) => (
-                  <div key={code}>
-                    <strong>{EU_COUNTRIES[code]}:</strong> {info.source} ({info.period}) - Updated {info.lastUpdated}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </main>
+       {/* Footer */}
+<div style={{
+  marginTop: '32px',
+  padding: '20px',
+  background: 'white',
+  borderRadius: '12px',
+  border: '1px solid #e5e7eb'
+}}>
+  <h3 style={{ fontSize: '14px', fontWeight: 600, color: '#111827', marginBottom: '12px' }}>
+    Data Sources
+  </h3>
+  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', fontSize: '13px', color: '#6b7280' }}>
+    <div>
+      <strong>Average Salary:</strong>{' '}
+      <a href="https://data-explorer.oecd.org/vis?df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_EARNINGS%40AV_AN_WAGE&df[ag]=OECD.ELS.SAE" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>
+        OECD Average Annual Wages
+      </a>
     </div>
-  );
-}
+    <div>
+      <strong>Unemployment:</strong>{' '}
+      <a href="https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/default/table" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>
+        Eurostat (une_rt_m)
+      </a>
+    </div>
+    <div>
+      <strong>Employment:</strong>{' '}
+      <a href="https://ec.europa.eu/eurostat/databrowser/view/lfsi_emp_a/default/table" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>
+        Eurostat (lfsi_emp_a)
+      </a>
+    </div>
+    <div>
+      <strong>Minimum Wage:</strong>{' '}
+      <a href="https://ec.europa.eu/eurostat/databrowser/view/earn_mw_cur/default/table" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>
+        Eurostat + national sources
+      </a>
+    </div>
+  </div>
+  
+  <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
+    <h4 style={{ fontSize: '13px', fontWeight: 600, color: '#111827', marginBottom: '8px' }}>
+      Baltic Countries (National Statistics)
+    </h4>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', fontSize: '12px', color: '#6b7280' }}>
+      <div>
+        🇪🇪 <a href="https://stat.ee/en/find-statistics/statistics-theme/work-life/wages-and-labour-costs" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>Statistics Estonia</a>
+      </div>
+      <div>
+        🇱🇻 <a href="https://stat.gov.lv/en/statistics-themes/labour-market/wages" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>Statistics Latvia</a>
+      </div>
+      <div>
+        🇱🇹 <a href="https://osp.stat.gov.lt/en/statistical-data-on-wages" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>Statistics Lithuania</a>
+      </div>
+    </div>
+  </div>
+
+  {data?.metadata?.balticOverrides && (
+    <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
+      <h4 style={{ fontSize: '13px', fontWeight: 600, color: '#111827', marginBottom: '8px' }}>
+        Last Updated
+      </h4>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', fontSize: '12px', color: '#6b7280' }}>
+        {Object.entries(data.metadata.balticOverrides).map(([code, info]) => (
+          <div key={code}>
+            <strong>{EU_COUNTRIES[code]}:</strong> {info.period} (updated {info.lastUpdated})
+          </div>
+        ))}
+      </div>
+    </div>
+  )}
+  
+  <p style={{ marginTop: '16px', fontSize: '11px', color: '#9ca3af' }}>
+    Data is fetched live from official APIs and cached for 24 hours. Income tax rates are from official government sources (2024).
+  </p>
+</div>
+          
