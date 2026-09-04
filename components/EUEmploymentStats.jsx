@@ -763,3 +763,12 @@ export default function EUEmploymentStats() {
   </p>
 </div>
           
+  <p style={{ marginTop: '16px', fontSize: '11px', color: '#9ca3af' }}>
+    Data is fetched live from official APIs and cached for 24 hours. Income tax rates are from official government sources (2024).
+  </p>
+</div>
+
+      </main>
+    </div>
+  );
+}
