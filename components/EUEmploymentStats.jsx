@@ -16,8 +16,14 @@ import {
 // =====================================================
 // CONSTANTS
 // =====================================================
-const CACHE_KEY = 'eu_employment_stats_v6';
+const CACHE_KEY = 'eu_employment_stats_v7';
 const CACHE_DURATION = 24 * 60 * 60 * 1000;
+const CHART_METRIC_LABELS = {
+  unemploymentRate: 'Unemployment Rate',
+  employmentCount: 'Employment Count',
+  averageSalary: 'Average Salary',
+  minimumWage: 'Minimum Wage'
+};
 
 // =====================================================
 // HELPERS
@@ -180,8 +186,15 @@ export default function EUEmploymentStats() {
         taxBrackets: tax?.brackets,
         taxNote: tax?.note,
         history: {
-          unemployment: data.unemployment?.[code] || {},
-          employment: data.employment?.[code] || {}
+          unemploymentRate: data.unemployment?.[code] || {},
+          // Eurostat reports thousands of persons; the table shows persons
+          employmentCount: Object.fromEntries(
+            Object.entries(data.employment?.[code] || {}).map(([period, value]) => [period, Math.round(value * 1000)])
+          ),
+          // Annual series only: quarterly national figures are a different measure
+          averageSalary: Object.fromEntries(
+            Object.entries(data.avgSalary?.[code] || {}).filter(([period]) => /^\d{4}$/.test(period))
+          )
         }
       };
     });
@@ -209,8 +222,8 @@ export default function EUEmploymentStats() {
       const country = tableData.find(c => c.code === selectedCountry);
       if (!country) return [];
 
-      const historyKey = chartMetric === 'unemploymentRate' ? 'unemployment' : 'employment';
-      const historyData = country.history[historyKey];
+      // Metrics without a time series (e.g. minimum wage) have no history
+      const historyData = country.history[chartMetric] || {};
 
       return Object.entries(historyData)
         .map(([period, value]) => ({ period, value }))
@@ -403,7 +416,7 @@ export default function EUEmploymentStats() {
             <div>
               <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#111827', margin: 0 }}>
                 {selectedCountry
-                  ? `${EU_COUNTRIES[selectedCountry]} - Historical Trend`
+                  ? `${EU_COUNTRIES[selectedCountry]} - ${CHART_METRIC_LABELS[chartMetric]} - Historical Trend`
                   : 'EU Countries Comparison'
                 }
               </h2>
@@ -442,6 +455,18 @@ export default function EUEmploymentStats() {
             </select>
           </div>
 
+          {selectedCountry && chartData.length === 0 ? (
+            <div style={{
+              height: 350,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#6b7280',
+              fontSize: '14px'
+            }}>
+              No historical data available for {CHART_METRIC_LABELS[chartMetric]}.
+            </div>
+          ) : (
           <ResponsiveContainer width="100%" height={350}>
             {selectedCountry ? (
               <LineChart data={chartData}>
@@ -484,6 +509,7 @@ export default function EUEmploymentStats() {
               </BarChart>
             )}
           </ResponsiveContainer>
+          )}
         </div>
 
         {/* Data Table */}
@@ -721,7 +747,7 @@ export default function EUEmploymentStats() {
     </div>
     <div>
       <strong>Median Salary:</strong>{' '}
-      national statistics for the Baltic countries; elsewhere an estimate (82% of the average), marked "est."
+      national statistics for the Baltic countries; elsewhere an estimate from the average using each country's median-to-mean earnings ratio (Eurostat Structure of Earnings Survey 2022), marked "est."
     </div>
     <div>
       <strong>Unemployment:</strong>{' '}
