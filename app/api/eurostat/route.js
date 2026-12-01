@@ -32,9 +32,10 @@ const BALTIC_OVERRIDES = {
 };
 
 // =====================================================
-// MINIMUM WAGES (July 2026) - Monthly gross in EUR
-// Source: Eurostat earn_mw_cur (1 July 2026); RO national rate from 1 July 2026
-// Updated: December 2026 - Eurostat publishes new rates each January and July
+// MINIMUM WAGES - Monthly gross in EUR
+// Fetched live from Eurostat earn_mw_cur (published each January and July).
+// The monthly/annual figures below are the fallback (1 July 2026 release);
+// notes and the "Collective ~" figures are always taken from here
 // Note: Some countries have no statutory minimum wage; the "Collective ~" figures
 // for those countries are rough estimates, not official statistics
 // =====================================================
@@ -61,7 +62,7 @@ const MINIMUM_WAGES = {
   NL: { monthly: 2338, annual: 28056 },
   PL: { monthly: 1119, annual: 13428 },
   PT: { monthly: 1073, annual: 12876 },
-  RO: { monthly: 850, annual: 10200 },
+  RO: { monthly: 825, annual: 9900 },
   SK: { monthly: 915, annual: 10980 },
   SI: { monthly: 1482, annual: 17784 },
   ES: { monthly: 1425, annual: 17100 },
@@ -243,9 +244,33 @@ async function fetchEurostatSalaries() {
   }
 }
 
-async function fetchEurostatEmployment() {
+async function fetchEurostatMinimumWages() {
   const countries = Object.values(EU_COUNTRY_MAPPING).map(c => `geo=${c}`).join('&');
-  const url = `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/lfsi_emp_a?format=JSON&${countries}&indic_em=EMP_LFS&sex=T&age=Y15-64&unit=THS_PER&sinceTimePeriod=2020`;
+  const url = `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/earn_mw_cur?format=JSON&${countries}&currency=EUR&sinceTimePeriod=2018-S1`;
+
+  console.log('Fetching Eurostat minimum wages...');
+
+  try {
+    const response = await fetch(url, {
+      next: { revalidate: 86400 }
+    });
+
+    if (!response.ok) {
+      console.error('Eurostat minimum wage error:', response.status);
+      return null;
+    }
+
+    return parseEurostatResponse(await response.json());
+  } catch (error) {
+    console.error('Eurostat minimum wage fetch error:', error);
+    return null;
+  }
+}
+
+async function fetchEurostatEmployment() {
+  // Quarterly, seasonally adjusted, age 15-74 (same age group as unemployment)
+  const countries = Object.values(EU_COUNTRY_MAPPING).map(c => `geo=${c}`).join('&');
+  const url = `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/lfsi_emp_q?format=JSON&${countries}&indic_em=EMP_LFS&s_adj=SA&sex=T&age=Y15-74&unit=THS_PER&sinceTimePeriod=2020-Q1`;
   
   console.log('Fetching Eurostat employment...');
   
@@ -323,15 +348,15 @@ const FALLBACK_DATA = {
     SI: { '2026-09': 3.6 }, ES: { '2026-09': 10.3 }, SE: { '2026-10': 8.2 }
   },
   employment: {
-    AT: { '2024': 4480 }, BE: { '2024': 5020 }, BG: { '2024': 3150 },
-    HR: { '2024': 1720 }, CY: { '2024': 465 }, CZ: { '2024': 5320 },
-    DK: { '2024': 3020 }, EE: { '2024': 705 }, FI: { '2024': 2680 },
-    FR: { '2024': 28600 }, DE: { '2024': 45200 }, EL: { '2024': 4280 },
-    HU: { '2024': 4720 }, IE: { '2024': 2650 }, IT: { '2024': 23800 },
-    LV: { '2024': 920 }, LT: { '2024': 1450 }, LU: { '2024': 328 },
-    MT: { '2024': 295 }, NL: { '2024': 9450 }, PL: { '2024': 17200 },
-    PT: { '2024': 5080 }, RO: { '2024': 8350 }, SK: { '2024': 2620 },
-    SI: { '2024': 1020 }, ES: { '2024': 21400 }, SE: { '2024': 5280 }
+    AT: { '2026-Q2': 4493 }, BE: { '2026-Q2': 5154 }, BG: { '2026-Q2': 2913 },
+    HR: { '2026-Q2': 1717 }, CY: { '2026-Q2': 514 }, CZ: { '2026-Q2': 5313 },
+    DK: { '2026-Q2': 3103 }, EE: { '2026-Q2': 689 }, FI: { '2026-Q2': 2568 },
+    FR: { '2026-Q2': 29366 }, DE: { '2026-Q2': 42122 }, EL: { '2026-Q2': 4359 },
+    HU: { '2026-Q2': 4631 }, IE: { '2026-Q2': 2817 }, IT: { '2026-Q2': 24276 },
+    LV: { '2026-Q2': 882 }, LT: { '2026-Q2': 1461 }, LU: { '2026-Q2': 328 },
+    MT: { '2026-Q2': 338 }, NL: { '2026-Q2': 9847 }, PL: { '2026-Q2': 17186 },
+    PT: { '2026-Q2': 5363 }, RO: { '2026-Q2': 7627 }, SK: { '2026-Q2': 2591 },
+    SI: { '2026-Q2': 998 }, ES: { '2026-Q2': 22671 }, SE: { '2026-Q2': 5283 }
   },
   // 2025 figures: OECD for euro-area OECD members, Eurostat nama_10_fte for the rest
   avgSalary: {
@@ -359,9 +384,10 @@ export async function GET() {
   console.log('=== EU Employment Stats API ===');
   
   // Fetch data from multiple sources in parallel
-  const [oecdWages, eurostatSalaries, eurostatUnemployment, eurostatEmployment] = await Promise.all([
+  const [oecdWages, eurostatSalaries, eurostatMinimumWages, eurostatUnemployment, eurostatEmployment] = await Promise.all([
     fetchOECDWages(),
     fetchEurostatSalaries(),
+    fetchEurostatMinimumWages(),
     fetchEurostatUnemployment(),
     fetchEurostatEmployment()
   ]);
@@ -423,6 +449,26 @@ export async function GET() {
     }
   });
   
+  // Minimum wage: latest Eurostat figure per country, with the manual notes;
+  // countries without a statutory minimum keep their manual entry
+  const minimumWageLive = Boolean(eurostatMinimumWages && Object.keys(eurostatMinimumWages).length > 0);
+  const minimumWage = {};
+  const minimumWageHistory = {};
+  Object.entries(MINIMUM_WAGES).forEach(([code, manual]) => {
+    const series = minimumWageLive ? eurostatMinimumWages[code] : null;
+    const periods = series ? Object.keys(series).sort() : [];
+    if (manual.monthly !== null && periods.length > 0) {
+      const period = periods[periods.length - 1];
+      const monthly = Math.round(series[period]);
+      minimumWage[code] = { ...manual, monthly, annual: monthly * 12, period };
+      minimumWageHistory[code] = Object.fromEntries(
+        periods.map(p => [p, Math.round(series[p]) * 12])
+      );
+    } else {
+      minimumWage[code] = { ...manual };
+    }
+  });
+
   // Build response
   const response = {
     unemployment,
@@ -430,7 +476,8 @@ export async function GET() {
     avgSalary,
     medSalary,
     medSalaryEstimated,
-    minimumWage: MINIMUM_WAGES,
+    minimumWage,
+    minimumWageHistory,
     salarySource,
     metadata: {
       fetchedAt: new Date().toISOString(),
@@ -438,8 +485,9 @@ export async function GET() {
         salary: 'OECD Average Annual Wages for euro-area OECD members; Eurostat (nama_10_fte) for BG, HR, CY, CZ, DK, HU, MT, PL, RO, SE; national statistics for EE, LV, LT',
         medianSalary: 'National statistics for EE, LV, LT; elsewhere estimated from the average using each country\'s median-to-mean earnings ratio (Eurostat Structure of Earnings Survey 2022)',
         unemployment: 'Eurostat (une_rt_m)',
-        employment: 'Eurostat (lfsi_emp_a)',
-        minimumWage: 'Eurostat (July 2026)'
+        employment: 'Eurostat (lfsi_emp_q, age 15-74, seasonally adjusted)',
+        minimumWage: 'Eurostat (earn_mw_cur)',
+        incomeTax: 'Statutory national rates for 2026'
       },
       balticOverrides: Object.fromEntries(
         Object.entries(BALTIC_OVERRIDES).map(([code, data]) => [
@@ -451,7 +499,8 @@ export async function GET() {
         oecdData: oecdLive ? 'live' : 'fallback',
         eurostatSalaryData: eurostatSalaryLive ? 'live' : 'fallback',
         unemploymentData: unemploymentLive ? 'live' : 'fallback',
-        employmentData: employmentLive ? 'live' : 'fallback'
+        employmentData: employmentLive ? 'live' : 'fallback',
+        minimumWageData: minimumWageLive ? 'live' : 'fallback'
       }
     }
   };

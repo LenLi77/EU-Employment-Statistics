@@ -16,7 +16,7 @@ import {
 // =====================================================
 // CONSTANTS
 // =====================================================
-const CACHE_KEY = 'eu_employment_stats_v7';
+const CACHE_KEY = 'eu_employment_stats_v8';
 const CACHE_DURATION = 24 * 60 * 60 * 1000;
 const CHART_METRIC_LABELS = {
   unemploymentRate: 'Unemployment Rate',
@@ -194,7 +194,8 @@ export default function EUEmploymentStats() {
           // Annual series only: quarterly national figures are a different measure
           averageSalary: Object.fromEntries(
             Object.entries(data.avgSalary?.[code] || {}).filter(([period]) => /^\d{4}$/.test(period))
-          )
+          ),
+          minimumWage: data.minimumWageHistory?.[code] || {}
         }
       };
     });
@@ -222,7 +223,7 @@ export default function EUEmploymentStats() {
       const country = tableData.find(c => c.code === selectedCountry);
       if (!country) return [];
 
-      // Metrics without a time series (e.g. minimum wage) have no history
+      // Metrics without a time series for this country have no history
       const historyData = country.history[chartMetric] || {};
 
       return Object.entries(historyData)
@@ -467,7 +468,7 @@ export default function EUEmploymentStats() {
               No historical data available for {CHART_METRIC_LABELS[chartMetric]}.
             </div>
           ) : (
-          <ResponsiveContainer width="100%" height={350}>
+          <ResponsiveContainer width="100%" height={selectedCountry ? 350 : Math.max(350, chartData.length * 24 + 40)}>
             {selectedCountry ? (
               <LineChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -492,7 +493,7 @@ export default function EUEmploymentStats() {
               <BarChart data={chartData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                 <XAxis type="number" tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={40} />
+                <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={40} interval={0} />
                 <Tooltip
                   formatter={(value, name, props) => [
                     chartMetric.includes('Salary') || chartMetric === 'minimumWage' ? formatCurrency(value) :
@@ -757,14 +758,23 @@ export default function EUEmploymentStats() {
     </div>
     <div>
       <strong>Employment:</strong>{' '}
-      <a href="https://ec.europa.eu/eurostat/databrowser/view/lfsi_emp_a/default/table" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>
-        Eurostat (lfsi_emp_a)
+      <a href="https://ec.europa.eu/eurostat/databrowser/view/lfsi_emp_q/default/table" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>
+        Eurostat (lfsi_emp_q)
       </a>
+      , employed persons aged 15-74, seasonally adjusted
     </div>
     <div>
       <strong>Minimum Wage:</strong>{' '}
       <a href="https://ec.europa.eu/eurostat/databrowser/view/earn_mw_cur/default/table" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>
-        Eurostat + national sources
+        Eurostat (earn_mw_cur)
+      </a>
+      ; "Collective ~" figures for countries without a statutory minimum are rough estimates
+    </div>
+    <div>
+      <strong>Income Tax:</strong>{' '}
+      statutory national rates for 2026, see{' '}
+      <a href="https://taxsummaries.pwc.com/" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>
+        PwC Worldwide Tax Summaries
       </a>
     </div>
   </div>
@@ -802,7 +812,7 @@ export default function EUEmploymentStats() {
   )}
           
   <p style={{ marginTop: '16px', fontSize: '11px', color: '#9ca3af' }}>
-    Data is fetched live from official APIs and cached for 24 hours. Income tax rates are from official government sources (2024).
+    Data is fetched live from official APIs and cached for 24 hours. Income tax rates are entered manually and reflect 2026 rules.
   </p>
 </div>
 
