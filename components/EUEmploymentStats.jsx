@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   LineChart, Line, CartesianGrid
@@ -43,8 +43,13 @@ function formatPercent(num) {
   return `${num.toFixed(1)}%`;
 }
 
+// Eurostat uses EL for Greece; show the familiar ISO code GR instead
+function getDisplayCode(countryCode) {
+  return countryCode === 'EL' ? 'GR' : countryCode;
+}
+
 function getFlagEmoji(countryCode) {
-  const code = countryCode === 'EL' ? 'GR' : countryCode;
+  const code = getDisplayCode(countryCode);
   const codePoints = code.toUpperCase().split('').map(char => 127397 + char.charCodeAt());
   return String.fromCodePoint(...codePoints);
 }
@@ -146,6 +151,16 @@ export default function EUEmploymentStats() {
   const [sortField, setSortField] = useState('averageSalary');
   const [sortDir, setSortDir] = useState('desc');
   const [selectedCountry, setSelectedCountry] = useState(null);
+  // Chart starts collapsed so the table is visible straight away on small screens
+  const [chartOpen, setChartOpen] = useState(false);
+  const chartRef = useRef(null);
+
+  const showCountryChart = (code) => {
+    setSelectedCountry(code);
+    setChartOpen(true);
+    // Wait for the chart to render before scrolling to it
+    setTimeout(() => chartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+  };
   const [chartMetric, setChartMetric] = useState('unemploymentRate');
 
   // Process API data into table format
@@ -235,7 +250,8 @@ export default function EUEmploymentStats() {
     return sortedData
       .filter(c => c[chartMetric] !== null && c[chartMetric] !== undefined)
       .map(c => ({
-        name: c.code,
+        // Full names on the axis: two-letter codes such as EL or SI are easy to misread
+        name: c.name,
         fullName: c.name,
         value: c[chartMetric],
         isBaltic: c.isBaltic
@@ -324,7 +340,10 @@ export default function EUEmploymentStats() {
           padding: '16px 24px',
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'center'
+          alignItems: 'center',
+          // Let the badges and Refresh button drop below the title on narrow screens
+          flexWrap: 'wrap',
+          gap: '12px'
         }}>
           <div>
             <h1 style={{ fontSize: '24px', fontWeight: 700, color: '#111827', margin: 0 }}>
@@ -335,9 +354,9 @@ export default function EUEmploymentStats() {
               {lastUpdated ? ` Updated ${lastUpdated.toLocaleDateString()}` : ''}
             </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             {data?.metadata?.dataQuality && (
-              <div style={{ display: 'flex', gap: '8px', fontSize: '11px' }}>
+              <div style={{ display: 'flex', gap: '8px', fontSize: '11px', whiteSpace: 'nowrap' }}>
                 <span style={{
                   padding: '4px 8px',
                   borderRadius: '4px',
@@ -370,7 +389,8 @@ export default function EUEmploymentStats() {
                 cursor: loading ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px'
+                gap: '8px',
+                whiteSpace: 'nowrap'
               }}
             >
               <span style={{ 
@@ -400,7 +420,7 @@ export default function EUEmploymentStats() {
         )}
 
         {/* Chart Section */}
-        <div style={{
+        <div ref={chartRef} style={{
           background: 'white',
           borderRadius: '12px',
           boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
@@ -412,7 +432,9 @@ export default function EUEmploymentStats() {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: '24px'
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginBottom: chartOpen ? '24px' : 0
           }}>
             <div>
               <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#111827', margin: 0 }}>
@@ -438,6 +460,8 @@ export default function EUEmploymentStats() {
                 </button>
               )}
             </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+              {chartOpen && (
             <select
               value={chartMetric}
               onChange={(e) => setChartMetric(e.target.value)}
@@ -454,9 +478,27 @@ export default function EUEmploymentStats() {
               <option value="averageSalary">Average Salary</option>
               <option value="minimumWage">Minimum Wage (Annual)</option>
             </select>
+              )}
+              <button
+                onClick={() => setChartOpen(open => !open)}
+                aria-expanded={chartOpen}
+                style={{
+                  padding: '8px 12px',
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  background: chartOpen ? 'white' : '#6366f1',
+                  color: chartOpen ? '#374151' : 'white',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {chartOpen ? 'Hide chart ▲' : 'Show chart ▼'}
+              </button>
+            </div>
           </div>
 
-          {selectedCountry && chartData.length === 0 ? (
+          {chartOpen && (selectedCountry && chartData.length === 0 ? (
             <div style={{
               height: 350,
               display: 'flex',
@@ -493,7 +535,7 @@ export default function EUEmploymentStats() {
               <BarChart data={chartData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                 <XAxis type="number" tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={40} interval={0} />
+                <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={90} interval={0} />
                 <Tooltip
                   formatter={(value, name, props) => [
                     chartMetric.includes('Salary') || chartMetric === 'minimumWage' ? formatCurrency(value) :
@@ -510,7 +552,7 @@ export default function EUEmploymentStats() {
               </BarChart>
             )}
           </ResponsiveContainer>
-          )}
+          ))}
         </div>
 
         {/* Data Table */}
@@ -577,7 +619,7 @@ export default function EUEmploymentStats() {
                 {sortedData.map((country, index) => (
                   <tr
                     key={country.code}
-                    onClick={() => setSelectedCountry(country.code)}
+                    onClick={() => showCountryChart(country.code)}
                     style={{
                       borderBottom: '1px solid #f3f4f6',
                       cursor: 'pointer',
@@ -610,7 +652,7 @@ export default function EUEmploymentStats() {
                               </span>
                             )}
                           </div>
-                          <div style={{ fontSize: '11px', color: '#9ca3af' }}>{country.code}</div>
+                          <div style={{ fontSize: '11px', color: '#9ca3af' }}>{getDisplayCode(country.code)}</div>
                         </div>
                       </div>
                     </td>
