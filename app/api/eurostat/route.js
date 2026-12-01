@@ -97,6 +97,19 @@ const OECD_EU_MEMBERS = [
 // full-time adjusted salary per employee (nama_10_fte), which is in EUR for all.
 // Median is not stored anywhere - it is estimated from the average in the handler
 
+// Median-to-mean ratio of gross hourly earnings per country, from Eurostat's
+// Structure of Earnings Survey 2022 (latest; next survey covers 2026):
+// median earn_ses_pub2s / mean earn_ses22_13, enterprises with 10+ employees.
+// Used to estimate the median salary from the average outside the Baltics.
+const MEDIAN_TO_MEAN_RATIO = {
+  AT: 0.881, BE: 0.884, BG: 0.730, HR: 0.836, CY: 0.725, CZ: 0.863,
+  DK: 0.916, EE: 0.878, FI: 0.877, FR: 0.835, DE: 0.872, EL: 0.857,
+  HU: 0.798, IE: 0.741, IT: 0.815, LV: 0.780, LT: 0.818, LU: 0.784,
+  MT: 0.854, NL: 0.905, PL: 0.801, PT: 0.714, RO: 0.747, SK: 0.853,
+  SI: 0.840, ES: 0.821, SE: 0.896
+};
+const DEFAULT_MEDIAN_TO_MEAN_RATIO = 0.82;
+
 // =====================================================
 // OECD API FUNCTIONS
 // =====================================================
@@ -390,7 +403,7 @@ export async function GET() {
   });
   
   // Median salary: published national figure for the Baltics (override period
-  // only), otherwise an estimate at 82% of the average
+  // only), otherwise an estimate from the country's median-to-mean ratio
   const medSalary = {};
   const medSalaryEstimated = {};
   Object.entries(avgSalary).forEach(([code, years]) => {
@@ -400,8 +413,9 @@ export async function GET() {
       medSalaryEstimated[code] = false;
     } else {
       medSalary[code] = {};
+      const ratio = MEDIAN_TO_MEAN_RATIO[code] ?? DEFAULT_MEDIAN_TO_MEAN_RATIO;
       Object.entries(years).forEach(([year, value]) => {
-        medSalary[code][year] = Math.round(value * 0.82);
+        medSalary[code][year] = Math.round(value * ratio);
       });
       medSalaryEstimated[code] = true;
     }
@@ -420,7 +434,7 @@ export async function GET() {
       fetchedAt: new Date().toISOString(),
       sources: {
         salary: 'OECD Average Annual Wages for euro-area OECD members; Eurostat (nama_10_fte) for BG, HR, CY, CZ, DK, HU, MT, PL, RO, SE; national statistics for EE, LV, LT',
-        medianSalary: 'National statistics for EE, LV, LT; elsewhere estimated as 82% of the average',
+        medianSalary: 'National statistics for EE, LV, LT; elsewhere estimated from the average using each country\'s median-to-mean earnings ratio (Eurostat Structure of Earnings Survey 2022)',
         unemployment: 'Eurostat (une_rt_m)',
         employment: 'Eurostat (lfsi_emp_a)',
         minimumWage: 'Eurostat (July 2026)'

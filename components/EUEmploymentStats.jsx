@@ -16,7 +16,7 @@ import {
 // =====================================================
 // CONSTANTS
 // =====================================================
-const CACHE_KEY = 'eu_employment_stats_v6';
+const CACHE_KEY = 'eu_employment_stats_v7';
 const CACHE_DURATION = 24 * 60 * 60 * 1000;
 
 // =====================================================
@@ -721,7 +721,7 @@ export default function EUEmploymentStats() {
     </div>
     <div>
       <strong>Median Salary:</strong>{' '}
-      national statistics for the Baltic countries; elsewhere an estimate (82% of the average), marked "est."
+      national statistics for the Baltic countries; elsewhere an estimate from the average using each country's median-to-mean earnings ratio (Eurostat Structure of Earnings Survey 2022), marked "est."
     </div>
     <div>
       <strong>Unemployment:</strong>{' '}
