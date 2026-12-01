@@ -43,8 +43,13 @@ function formatPercent(num) {
   return `${num.toFixed(1)}%`;
 }
 
+// Eurostat uses EL for Greece; show the familiar ISO code GR instead
+function getDisplayCode(countryCode) {
+  return countryCode === 'EL' ? 'GR' : countryCode;
+}
+
 function getFlagEmoji(countryCode) {
-  const code = countryCode === 'EL' ? 'GR' : countryCode;
+  const code = getDisplayCode(countryCode);
   const codePoints = code.toUpperCase().split('').map(char => 127397 + char.charCodeAt());
   return String.fromCodePoint(...codePoints);
 }
@@ -235,7 +240,8 @@ export default function EUEmploymentStats() {
     return sortedData
       .filter(c => c[chartMetric] !== null && c[chartMetric] !== undefined)
       .map(c => ({
-        name: c.code,
+        // Full names on the axis: two-letter codes such as EL or SI are easy to misread
+        name: c.name,
         fullName: c.name,
         value: c[chartMetric],
         isBaltic: c.isBaltic
@@ -493,7 +499,7 @@ export default function EUEmploymentStats() {
               <BarChart data={chartData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                 <XAxis type="number" tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={40} interval={0} />
+                <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={90} interval={0} />
                 <Tooltip
                   formatter={(value, name, props) => [
                     chartMetric.includes('Salary') || chartMetric === 'minimumWage' ? formatCurrency(value) :
@@ -610,7 +616,7 @@ export default function EUEmploymentStats() {
                               </span>
                             )}
                           </div>
-                          <div style={{ fontSize: '11px', color: '#9ca3af' }}>{country.code}</div>
+                          <div style={{ fontSize: '11px', color: '#9ca3af' }}>{getDisplayCode(country.code)}</div>
                         </div>
                       </div>
                     </td>
