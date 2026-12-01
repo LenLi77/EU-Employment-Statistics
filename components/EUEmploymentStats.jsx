@@ -16,7 +16,7 @@ import {
 // =====================================================
 // CONSTANTS
 // =====================================================
-const CACHE_KEY = 'eu_employment_stats_v4';
+const CACHE_KEY = 'eu_employment_stats_v5';
 const CACHE_DURATION = 24 * 60 * 60 * 1000;
 
 // =====================================================
@@ -589,6 +589,11 @@ export default function EUEmploymentStats() {
                     </td>
                     <td style={{ padding: '14px 12px' }}>
                       <div style={{ fontWeight: 500 }}>{formatCurrency(country.averageSalary)}</div>
+                      {country.averageSalary != null && (
+                        <div style={{ fontSize: '11px', color: '#9ca3af' }}>
+                          €{Math.round(country.averageSalary / 12).toLocaleString()}/mo
+                        </div>
+                      )}
                       <div style={{ fontSize: '11px', color: '#9ca3af', display: 'flex', alignItems: 'center', gap: '4px' }}>
                         {country.averageSalaryYear}
                         {country.isBaltic && (
