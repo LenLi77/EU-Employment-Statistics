@@ -191,8 +191,8 @@ function parseOECDResponse(data) {
 // =====================================================
 
 async function fetchEurostatUnemployment() {
-  const countries = Object.values(EU_COUNTRY_MAPPING).join('+');
-  const url = `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?format=JSON&geo=${countries}&s_adj=SA&age=Y15-74&sex=T&unit=PC_ACT&sinceTimePeriod=2020-01`;
+  const countries = Object.values(EU_COUNTRY_MAPPING).map(c => `geo=${c}`).join('&');
+  const url = `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?format=JSON&${countries}&s_adj=SA&age=TOTAL&sex=T&unit=PC_ACT&sinceTimePeriod=2020-01`;
   
   console.log('Fetching Eurostat unemployment...');
   
@@ -214,8 +214,8 @@ async function fetchEurostatUnemployment() {
 }
 
 async function fetchEurostatEmployment() {
-  const countries = Object.values(EU_COUNTRY_MAPPING).join('+');
-  const url = `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/lfsi_emp_a?format=JSON&geo=${countries}&indic_em=EMP_LFS&sex=T&age=Y15-64&unit=THS_PER&sinceTimePeriod=2020`;
+  const countries = Object.values(EU_COUNTRY_MAPPING).map(c => `geo=${c}`).join('&');
+  const url = `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/lfsi_emp_a?format=JSON&${countries}&indic_em=EMP_LFS&sex=T&age=Y15-64&unit=THS_PER&sinceTimePeriod=2020`;
   
   console.log('Fetching Eurostat employment...');
   
@@ -280,15 +280,15 @@ function parseEurostatResponse(data) {
 
 const FALLBACK_DATA = {
   unemployment: {
-    AT: { '2025-11': 5.3 }, BE: { '2025-11': 5.7 }, BG: { '2025-11': 4.2 },
-    HR: { '2025-11': 6.1 }, CY: { '2025-11': 5.8 }, CZ: { '2025-11': 2.8 },
-    DK: { '2025-11': 5.2 }, EE: { '2025-11': 6.8 }, FI: { '2025-11': 8.3 },
-    FR: { '2025-11': 7.3 }, DE: { '2025-11': 3.4 }, EL: { '2025-11': 9.6 },
-    HU: { '2025-11': 4.5 }, IE: { '2025-11': 4.1 }, IT: { '2025-11': 5.8 },
-    LV: { '2025-11': 6.5 }, LT: { '2025-11': 6.9 }, LU: { '2025-11': 5.9 },
-    MT: { '2025-11': 3.0 }, NL: { '2025-11': 3.7 }, PL: { '2025-11': 2.9 },
-    PT: { '2025-11': 6.5 }, RO: { '2025-11': 5.4 }, SK: { '2025-11': 5.6 },
-    SI: { '2025-11': 3.6 }, ES: { '2025-11': 11.2 }, SE: { '2025-11': 8.5 }
+    AT: { '2026-09': 6.3 }, BE: { '2026-09': 6 }, BG: { '2026-09': 3.4 },
+    HR: { '2026-09': 4.3 }, CY: { '2026-09': 4 }, CZ: { '2026-09': 2.8 },
+    DK: { '2026-09': 6.8 }, EE: { '2026-09': 8 }, FI: { '2026-10': 10.6 },
+    FR: { '2026-09': 8.5 }, DE: { '2026-09': 4.1 }, EL: { '2026-09': 7.6 },
+    HU: { '2026-09': 4.6 }, IE: { '2026-10': 4.8 }, IT: { '2026-09': 6.3 },
+    LV: { '2026-09': 7.3 }, LT: { '2026-09': 6.2 }, LU: { '2026-09': 7.3 },
+    MT: { '2026-09': 3.4 }, NL: { '2026-10': 4 }, PL: { '2026-09': 3.4 },
+    PT: { '2026-09': 5.6 }, RO: { '2026-09': 6.3 }, SK: { '2026-09': 5.7 },
+    SI: { '2026-09': 3.6 }, ES: { '2026-09': 10.3 }, SE: { '2026-10': 8.2 }
   },
   employment: {
     AT: { '2024': 4480 }, BE: { '2024': 5020 }, BG: { '2024': 3150 },
@@ -329,13 +329,11 @@ export async function GET() {
   ]);
   
   // Use fetched data or fallback
-  const unemployment = eurostatUnemployment && Object.keys(eurostatUnemployment).length > 0
-    ? eurostatUnemployment
-    : FALLBACK_DATA.unemployment;
-    
-  const employment = eurostatEmployment && Object.keys(eurostatEmployment).length > 0
-    ? eurostatEmployment
-    : FALLBACK_DATA.employment;
+  const unemploymentLive = Boolean(eurostatUnemployment && Object.keys(eurostatUnemployment).length > 0);
+  const unemployment = unemploymentLive ? eurostatUnemployment : FALLBACK_DATA.unemployment;
+
+  const employmentLive = Boolean(eurostatEmployment && Object.keys(eurostatEmployment).length > 0);
+  const employment = employmentLive ? eurostatEmployment : FALLBACK_DATA.employment;
     
   const oecdLive = Boolean(oecdWages && Object.keys(oecdWages).length > 0);
 
@@ -409,8 +407,8 @@ export async function GET() {
       ),
       dataQuality: {
         oecdData: oecdLive ? 'live' : 'fallback',
-        unemploymentData: eurostatUnemployment ? 'live' : 'fallback',
-        employmentData: eurostatEmployment ? 'live' : 'fallback'
+        unemploymentData: unemploymentLive ? 'live' : 'fallback',
+        employmentData: employmentLive ? 'live' : 'fallback'
       }
     }
   };

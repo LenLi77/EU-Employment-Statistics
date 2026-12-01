@@ -16,7 +16,7 @@ import {
 // =====================================================
 // CONSTANTS
 // =====================================================
-const CACHE_KEY = 'eu_employment_stats_v4';
+const CACHE_KEY = 'eu_employment_stats_v5';
 const CACHE_DURATION = 24 * 60 * 60 * 1000;
 
 // =====================================================
