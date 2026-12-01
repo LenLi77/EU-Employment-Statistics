@@ -92,17 +92,10 @@ const OECD_EU_MEMBERS = [
   'POL', 'PRT', 'SVK', 'SVN', 'ESP', 'SWE'
 ];
 
-// Non-OECD EU members need fallback data
-// Source: Eurostat average full-time adjusted salary per employee (nama_10_fte)
-// BG, CY, RO: 2025 (published Nov 2026); HR, MT: 2024
-// Median is not stored here - it is estimated from the average in the handler
-const NON_OECD_EU = {
-  BG: { avgSalary: 16201, year: '2025' },   // Bulgaria
-  HR: { avgSalary: 23446, year: '2024' },   // Croatia
-  CY: { avgSalary: 29547, year: '2025' },   // Cyprus
-  MT: { avgSalary: 33499, year: '2024' },   // Malta
-  RO: { avgSalary: 20818, year: '2025' }    // Romania
-};
+// OECD publishes wages in EUR only for euro-area members. Every other EU country
+// (non-euro OECD members and non-OECD members) is taken from Eurostat's average
+// full-time adjusted salary per employee (nama_10_fte), which is in EUR for all.
+// Median is not stored anywhere - it is estimated from the average in the handler
 
 // =====================================================
 // OECD API FUNCTIONS
@@ -113,8 +106,9 @@ async function fetchOECDWages() {
   // Documentation: https://data-explorer.oecd.org/
   const oecdCountries = OECD_EU_MEMBERS.join('+');
   
-  // Fetch in EUR, current prices
-  const url = `https://sdmx.oecd.org/public/rest/data/OECD.ELS.SAE,DSD_EARNINGS@AV_AN_WAGE,1.0/${oecdCountries}..EUR..?format=jsondata&startPeriod=2020&dimensionAtObservation=AllDimensions`;
+  // Key order: REF_AREA.MEASURE.UNIT_MEASURE.PAY_PERIOD.PRICE_BASE.AGGREGATION_OPERATION.SEX
+  // -> annual mean wages in EUR at current prices (V). All 7 positions are required.
+  const url = `https://sdmx.oecd.org/public/rest/data/OECD.ELS.SAE,DSD_EARNINGS@AV_AN_WAGE,1.0/${oecdCountries}.WG.EUR.A.V.MEAN._Z?format=jsondata&startPeriod=2020&dimensionAtObservation=AllDimensions`;
   
   console.log('Fetching OECD wages:', url);
   
@@ -146,7 +140,7 @@ function parseOECDResponse(data) {
       return results;
     }
     
-    const structure = data.data.structure;
+    const structure = data.data.structure || data.data.structures?.[0];
     const observations = data.data.dataSets[0].observations;
     
     // Find dimension positions
@@ -209,6 +203,29 @@ async function fetchEurostatUnemployment() {
     return parseEurostatResponse(await response.json());
   } catch (error) {
     console.error('Eurostat unemployment fetch error:', error);
+    return null;
+  }
+}
+
+async function fetchEurostatSalaries() {
+  const countries = Object.values(EU_COUNTRY_MAPPING).map(c => `geo=${c}`).join('&');
+  const url = `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_fte?format=JSON&${countries}&unit=EUR&sinceTimePeriod=2020`;
+
+  console.log('Fetching Eurostat salaries...');
+
+  try {
+    const response = await fetch(url, {
+      next: { revalidate: 86400 }
+    });
+
+    if (!response.ok) {
+      console.error('Eurostat salary error:', response.status);
+      return null;
+    }
+
+    return parseEurostatResponse(await response.json());
+  } catch (error) {
+    console.error('Eurostat salary fetch error:', error);
     return null;
   }
 }
@@ -301,16 +318,21 @@ const FALLBACK_DATA = {
     PT: { '2024': 5080 }, RO: { '2024': 8350 }, SK: { '2024': 2620 },
     SI: { '2024': 1020 }, ES: { '2024': 21400 }, SE: { '2024': 5280 }
   },
+  // 2025 figures: OECD for euro-area OECD members, Eurostat nama_10_fte for the rest
   avgSalary: {
-    AT: { '2023': 53520 }, BE: { '2023': 54150 }, BG: { '2023': 14400 },
-    HR: { '2023': 19200 }, CY: { '2023': 28800 }, CZ: { '2023': 21600 },
-    DK: { '2023': 62640 }, EE: { '2023': 23280 }, FI: { '2023': 48960 },
-    FR: { '2023': 45120 }, DE: { '2023': 53760 }, EL: { '2023': 20640 },
-    HU: { '2023': 18000 }, IE: { '2023': 55200 }, IT: { '2023': 37440 },
-    LV: { '2023': 19560 }, LT: { '2023': 24000 }, LU: { '2023': 72480 },
-    MT: { '2023': 27600 }, NL: { '2023': 58080 }, PL: { '2023': 18720 },
-    PT: { '2023': 23520 }, RO: { '2023': 17400 }, SK: { '2023': 18480 },
-    SI: { '2023': 28080 }, ES: { '2023': 31200 }, SE: { '2023': 51600 }
+    AT: { '2025': 58754 }, BE: { '2025': 61747 }, BG: { '2025': 16201 },
+    HR: { '2025': 26933 }, CY: { '2025': 29547 }, CZ: { '2025': 25755 },
+    DK: { '2025': 73500 }, EE: { '2025': 27554 }, FI: { '2025': 50569 },
+    FR: { '2025': 44304 }, DE: { '2025': 54840 }, EL: { '2025': 18801 },
+    HU: { '2025': 20138 }, IE: { '2025': 63379 }, IT: { '2025': 34733 },
+    LV: { '2025': 24685 }, LT: { '2025': 31939 }, LU: { '2025': 86017 },
+    MT: { '2025': 35003 }, NL: { '2025': 61492 }, PL: { '2025': 23853 },
+    PT: { '2025': 25826 }, RO: { '2025': 20818 }, SK: { '2025': 21403 },
+    SI: { '2025': 37569 }, ES: { '2025': 35121 }, SE: { '2025': 49622 }
+  },
+  avgSalarySource: {
+    BG: 'Eurostat', HR: 'Eurostat', CY: 'Eurostat', CZ: 'Eurostat', DK: 'Eurostat',
+    HU: 'Eurostat', MT: 'Eurostat', PL: 'Eurostat', RO: 'Eurostat', SE: 'Eurostat'
   }
 };
 
@@ -322,8 +344,9 @@ export async function GET() {
   console.log('=== EU Employment Stats API ===');
   
   // Fetch data from multiple sources in parallel
-  const [oecdWages, eurostatUnemployment, eurostatEmployment] = await Promise.all([
+  const [oecdWages, eurostatSalaries, eurostatUnemployment, eurostatEmployment] = await Promise.all([
     fetchOECDWages(),
+    fetchEurostatSalaries(),
     fetchEurostatUnemployment(),
     fetchEurostatEmployment()
   ]);
@@ -337,21 +360,24 @@ export async function GET() {
     
   const oecdLive = Boolean(oecdWages && Object.keys(oecdWages).length > 0);
 
-  // Copy so the shared fallback object is never modified between requests
+  const eurostatSalaryLive = Boolean(eurostatSalaries && Object.keys(eurostatSalaries).length > 0);
+
+  // Per country: OECD where it publishes EUR figures, otherwise Eurostat,
+  // otherwise the hardcoded fallback. Copies keep shared objects unmodified.
   const avgSalary = {};
-  Object.entries(oecdLive ? oecdWages : FALLBACK_DATA.avgSalary).forEach(([code, years]) => {
-    avgSalary[code] = { ...years };
-  });
-
   const salarySource = {};
-  Object.keys(avgSalary).forEach(code => {
-    salarySource[code] = oecdLive ? 'OECD' : 'OECD (fallback)';
-  });
-
-  // Add non-OECD EU countries (Eurostat figures, entered manually)
-  Object.entries(NON_OECD_EU).forEach(([code, data]) => {
-    avgSalary[code] = { ...avgSalary[code], [data.year]: data.avgSalary };
-    salarySource[code] = 'Eurostat';
+  Object.values(EU_COUNTRY_MAPPING).forEach(code => {
+    const hasValues = years => years && Object.keys(years).length > 0;
+    if (oecdLive && hasValues(oecdWages[code])) {
+      avgSalary[code] = { ...oecdWages[code] };
+      salarySource[code] = 'OECD';
+    } else if (eurostatSalaryLive && hasValues(eurostatSalaries[code])) {
+      avgSalary[code] = { ...eurostatSalaries[code] };
+      salarySource[code] = 'Eurostat';
+    } else {
+      avgSalary[code] = { ...FALLBACK_DATA.avgSalary[code] };
+      salarySource[code] = `${FALLBACK_DATA.avgSalarySource[code] || 'OECD'} (fallback)`;
+    }
   });
 
   // Apply Baltic overrides
@@ -393,7 +419,7 @@ export async function GET() {
     metadata: {
       fetchedAt: new Date().toISOString(),
       sources: {
-        salary: 'OECD Average Annual Wages; Eurostat for BG, HR, CY, MT, RO; national statistics for EE, LV, LT',
+        salary: 'OECD Average Annual Wages for euro-area OECD members; Eurostat (nama_10_fte) for BG, HR, CY, CZ, DK, HU, MT, PL, RO, SE; national statistics for EE, LV, LT',
         medianSalary: 'National statistics for EE, LV, LT; elsewhere estimated as 82% of the average',
         unemployment: 'Eurostat (une_rt_m)',
         employment: 'Eurostat (lfsi_emp_a)',
@@ -407,6 +433,7 @@ export async function GET() {
       ),
       dataQuality: {
         oecdData: oecdLive ? 'live' : 'fallback',
+        eurostatSalaryData: eurostatSalaryLive ? 'live' : 'fallback',
         unemploymentData: unemploymentLive ? 'live' : 'fallback',
         employmentData: employmentLive ? 'live' : 'fallback'
       }

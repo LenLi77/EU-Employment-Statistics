@@ -16,7 +16,7 @@ import {
 // =====================================================
 // CONSTANTS
 // =====================================================
-const CACHE_KEY = 'eu_employment_stats_v5';
+const CACHE_KEY = 'eu_employment_stats_v6';
 const CACHE_DURATION = 24 * 60 * 60 * 1000;
 
 // =====================================================
@@ -317,7 +317,7 @@ export default function EUEmploymentStats() {
               EU Employment Statistics
             </h1>
             <p style={{ fontSize: '13px', color: '#6b7280', marginTop: '4px' }}>
-              Salary: OECD + Baltic national statistics • Unemployment: Eurostat • 
+              Salary: OECD, Eurostat + Baltic national statistics • Unemployment: Eurostat • 
               {lastUpdated ? ` Updated ${lastUpdated.toLocaleDateString()}` : ''}
             </p>
           </div>
@@ -528,7 +528,7 @@ export default function EUEmploymentStats() {
                   background: '#f3f4f6', 
                   borderRadius: '2px' 
                 }}></span>
-                Other (OECD)
+                Other (OECD / Eurostat)
               </span>
             </div>
           </div>
@@ -717,7 +717,7 @@ export default function EUEmploymentStats() {
       <a href="https://data-explorer.oecd.org/vis?df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_EARNINGS%40AV_AN_WAGE&df[ag]=OECD.ELS.SAE" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>
         OECD Average Annual Wages
       </a>
-      ; Eurostat for Bulgaria, Croatia, Cyprus, Malta and Romania
+      ; Eurostat for Bulgaria, Croatia, Cyprus, Czechia, Denmark, Hungary, Malta, Poland, Romania and Sweden
     </div>
     <div>
       <strong>Median Salary:</strong>{' '}
