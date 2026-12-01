@@ -337,23 +337,26 @@ export async function GET() {
     ? eurostatEmployment
     : FALLBACK_DATA.employment;
     
-  let avgSalary = oecdWages && Object.keys(oecdWages).length > 0
-    ? oecdWages
-    : FALLBACK_DATA.avgSalary;
-  
-  // Add non-OECD EU countries
-  Object.entries(NON_OECD_EU).forEach(([code, data]) => {
-    if (!avgSalary[code]) {
-      avgSalary[code] = { [data.year]: data.avgSalary };
-    }
+  const oecdLive = Boolean(oecdWages && Object.keys(oecdWages).length > 0);
+
+  // Copy so the shared fallback object is never modified between requests
+  const avgSalary = {};
+  Object.entries(oecdLive ? oecdWages : FALLBACK_DATA.avgSalary).forEach(([code, years]) => {
+    avgSalary[code] = { ...years };
   });
-  
-  // Apply Baltic overrides
+
   const salarySource = {};
   Object.keys(avgSalary).forEach(code => {
-    salarySource[code] = 'OECD';
+    salarySource[code] = oecdLive ? 'OECD' : 'OECD (fallback)';
   });
-  
+
+  // Add non-OECD EU countries (Eurostat figures, entered manually)
+  Object.entries(NON_OECD_EU).forEach(([code, data]) => {
+    avgSalary[code] = { ...avgSalary[code], [data.year]: data.avgSalary };
+    salarySource[code] = 'Eurostat';
+  });
+
+  // Apply Baltic overrides
   Object.entries(BALTIC_OVERRIDES).forEach(([code, data]) => {
     avgSalary[code] = { 
       ...avgSalary[code],
@@ -362,17 +365,22 @@ export async function GET() {
     salarySource[code] = data.source;
   });
   
-  // Create median salary estimates
+  // Median salary: published national figure for the Baltics (override period
+  // only), otherwise an estimate at 82% of the average
   const medSalary = {};
+  const medSalaryEstimated = {};
   Object.entries(avgSalary).forEach(([code, years]) => {
-    medSalary[code] = {};
-    Object.entries(years).forEach(([year, value]) => {
-      if (BALTIC_OVERRIDES[code]) {
-        medSalary[code][year] = BALTIC_OVERRIDES[code].medSalary;
-      } else {
+    const override = BALTIC_OVERRIDES[code];
+    if (override) {
+      medSalary[code] = { [override.period]: override.medSalary };
+      medSalaryEstimated[code] = false;
+    } else {
+      medSalary[code] = {};
+      Object.entries(years).forEach(([year, value]) => {
         medSalary[code][year] = Math.round(value * 0.82);
-      }
-    });
+      });
+      medSalaryEstimated[code] = true;
+    }
   });
   
   // Build response
@@ -381,12 +389,14 @@ export async function GET() {
     employment,
     avgSalary,
     medSalary,
+    medSalaryEstimated,
     minimumWage: MINIMUM_WAGES,
     salarySource,
     metadata: {
       fetchedAt: new Date().toISOString(),
       sources: {
-        salary: 'OECD Average Annual Wages + Baltic national statistics',
+        salary: 'OECD Average Annual Wages; Eurostat for BG, HR, CY, MT, RO; national statistics for EE, LV, LT',
+        medianSalary: 'National statistics for EE, LV, LT; elsewhere estimated as 82% of the average',
         unemployment: 'Eurostat (une_rt_m)',
         employment: 'Eurostat (lfsi_emp_a)',
         minimumWage: 'Eurostat (July 2026)'
@@ -398,7 +408,7 @@ export async function GET() {
         ])
       ),
       dataQuality: {
-        oecdData: oecdWages ? 'live' : 'fallback',
+        oecdData: oecdLive ? 'live' : 'fallback',
         unemploymentData: eurostatUnemployment ? 'live' : 'fallback',
         employmentData: eurostatEmployment ? 'live' : 'fallback'
       }
