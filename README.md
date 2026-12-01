@@ -18,10 +18,10 @@ A real-time dashboard displaying employment statistics for all 27 EU countries, 
 | Metric | Source | Update Frequency |
 |--------|------------------|------------------|
 | Unemployment Rate | une_rt_m | Monthly |
-| Employment Count | lfsi_emp_a | Annual |
+| Employment Count | lfsi_emp_q (age 15-74, seasonally adjusted) | Quarterly |
 | Average Salary | OECD Average Annual Wages for euro-area OECD members (live); Eurostat nama_10_fte for BG, HR, CY, CZ, DK, HU, MT, PL, RO, SE (live); national statistics for EE, LV, LT (manual) | Annual; Baltics quarterly |
 | Median Salary | National statistics for EE, LV, LT (manual); elsewhere estimated from the average using each country's median-to-mean earnings ratio (Eurostat Structure of Earnings Survey 2022) | Baltics quarterly |
-| Minimum Wage | Eurostat earn_mw_cur (manual) | January and July |
+| Minimum Wage | Eurostat earn_mw_cur (live); notes and collective-agreement estimates manual | January and July |
 | Income Tax | Manual | Annual |
 
 ## Tech Stack
