@@ -16,7 +16,7 @@ import {
 // =====================================================
 // CONSTANTS
 // =====================================================
-const CACHE_KEY = 'eu_employment_stats_v3';
+const CACHE_KEY = 'eu_employment_stats_v4';
 const CACHE_DURATION = 24 * 60 * 60 * 1000;
 
 // =====================================================
@@ -165,6 +165,7 @@ export default function EUEmploymentStats() {
         averageSalaryYear: avg?.period,
         medianSalary: med?.value ? Math.round(med.value) : null,
         medianSalaryYear: med?.period,
+        medianSalaryEstimated: data.medSalaryEstimated?.[code] ?? !isBaltic,
         minimumWage: minWage?.annual,
         minimumWageMonthly: minWage?.monthly,
         minimumWageNote: minWage?.note,
@@ -593,12 +594,18 @@ export default function EUEmploymentStats() {
                         {country.isBaltic && (
                           <span style={{ color: '#2563eb', fontWeight: 500 }}>• National</span>
                         )}
+                        {!country.isBaltic && country.salarySource === 'Eurostat' && (
+                          <span>• Eurostat</span>
+                        )}
                       </div>
                     </td>
                     <td style={{ padding: '14px 12px' }}>
                       <div style={{ fontWeight: 500 }}>{formatCurrency(country.medianSalary)}</div>
                       {country.medianSalaryYear && (
-                        <div style={{ fontSize: '11px', color: '#9ca3af' }}>{country.medianSalaryYear}</div>
+                        <div style={{ fontSize: '11px', color: '#9ca3af' }}>
+                          {country.medianSalaryYear}
+                          {country.medianSalary !== null && country.medianSalaryEstimated && ' • est.'}
+                        </div>
                       )}
                     </td>
                     <td style={{ padding: '14px 12px' }}>
@@ -705,6 +712,11 @@ export default function EUEmploymentStats() {
       <a href="https://data-explorer.oecd.org/vis?df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_EARNINGS%40AV_AN_WAGE&df[ag]=OECD.ELS.SAE" target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', textDecoration: 'none' }}>
         OECD Average Annual Wages
       </a>
+      ; Eurostat for Bulgaria, Croatia, Cyprus, Malta and Romania
+    </div>
+    <div>
+      <strong>Median Salary:</strong>{' '}
+      national statistics for the Baltic countries; elsewhere an estimate (82% of the average), marked "est."
     </div>
     <div>
       <strong>Unemployment:</strong>{' '}
