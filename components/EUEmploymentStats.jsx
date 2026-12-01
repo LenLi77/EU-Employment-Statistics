@@ -340,7 +340,10 @@ export default function EUEmploymentStats() {
           padding: '16px 24px',
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'center'
+          alignItems: 'center',
+          // Let the badges and Refresh button drop below the title on narrow screens
+          flexWrap: 'wrap',
+          gap: '12px'
         }}>
           <div>
             <h1 style={{ fontSize: '24px', fontWeight: 700, color: '#111827', margin: 0 }}>
@@ -351,9 +354,9 @@ export default function EUEmploymentStats() {
               {lastUpdated ? ` Updated ${lastUpdated.toLocaleDateString()}` : ''}
             </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             {data?.metadata?.dataQuality && (
-              <div style={{ display: 'flex', gap: '8px', fontSize: '11px' }}>
+              <div style={{ display: 'flex', gap: '8px', fontSize: '11px', whiteSpace: 'nowrap' }}>
                 <span style={{
                   padding: '4px 8px',
                   borderRadius: '4px',
@@ -386,7 +389,8 @@ export default function EUEmploymentStats() {
                 cursor: loading ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px'
+                gap: '8px',
+                whiteSpace: 'nowrap'
               }}
             >
               <span style={{ 
