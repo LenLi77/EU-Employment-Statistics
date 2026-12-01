@@ -275,8 +275,10 @@ function parseEurostatResponse(data) {
   try {
     const geoIndex = dimension.geo.category.index;
     const timeIndex = dimension.time?.category?.index || {};
-    const geoKeys = Object.keys(geoIndex);
-    const timeKeys = Object.keys(timeIndex);
+    // Order codes by their position index, not by object key order
+    const byIndex = index => Object.keys(index).sort((a, b) => index[a] - index[b]);
+    const geoKeys = byIndex(geoIndex);
+    const timeKeys = byIndex(timeIndex);
     const sizes = id.map(dimId => Object.keys(dimension[dimId].category.index).length);
     
     Object.entries(value).forEach(([flatIndex, val]) => {
