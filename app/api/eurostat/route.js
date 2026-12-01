@@ -9,61 +9,62 @@ import { NextResponse } from 'next/server';
 // =====================================================
 const BALTIC_OVERRIDES = {
   EE: {
-    avgSalary: 23280,      // Update from stat.ee - Q3 2024: €1940/month * 12
-    medSalary: 18720,      // Update from stat.ee
+    avgSalary: 26352,      // stat.ee - Q3 2026: €2196/month * 12
+    medSalary: 21852,      // stat.ee - Q3 2026: €1821/month * 12
     source: 'Statistics Estonia',
-    period: '2024-Q3',
-    lastUpdated: '2025-01-15'
+    period: '2026-Q3',
+    lastUpdated: '2026-12-01'
   },
   LV: {
-    avgSalary: 19560,      // Update from csb.gov.lv - Q3 2024: €1630/month * 12
-    medSalary: 14880,      // Update from csb.gov.lv
+    avgSalary: 22632,      // stat.gov.lv - Q2 2026: €1886/month * 12 (full-time units)
+    medSalary: 18324,      // stat.gov.lv - Q2 2026: €1527/month * 12
     source: 'Central Statistical Bureau of Latvia',
-    period: '2024-Q3',
-    lastUpdated: '2025-01-15'
+    period: '2026-Q2',
+    lastUpdated: '2026-12-01'
   },
   LT: {
-    avgSalary: 24000,      // Update from stat.gov.lt - Q3 2024: €2000/month * 12
-    medSalary: 18000,      // Update from stat.gov.lt
+    avgSalary: 31536,      // State Data Agency - Q2 2026: €2628/month * 12 (excl. individual enterprises)
+    medSalary: 23208,      // Sodra - Q4 2025: €1934/month * 12 (latest published median)
     source: 'Statistics Lithuania',
-    period: '2024-Q3',
-    lastUpdated: '2025-01-15'
+    period: '2026-Q2',
+    lastUpdated: '2026-12-01'
   }
 };
 
 // =====================================================
-// MINIMUM WAGES (2025) - Monthly gross in EUR
-// Source: Eurostat + national sources
-// Updated: January 2025
-// Note: Some countries have no statutory minimum wage
+// MINIMUM WAGES (July 2026) - Monthly gross in EUR
+// Source: Eurostat earn_mw_cur (1 July 2026); RO national rate from 1 July 2026
+// Updated: December 2026 - Eurostat publishes new rates each January and July
+// Note: Some countries have no statutory minimum wage; the "Collective ~" figures
+// for those countries are rough estimates, not official statistics
 // =====================================================
 const MINIMUM_WAGES = {
   AT: { monthly: null, annual: null, note: 'Collective ~€1,850/mo', effective: 1850 },
-  BE: { monthly: 1994, annual: 23928 },
-  BG: { monthly: 477, annual: 5724 },
-  HR: { monthly: 840, annual: 10080 },
-  CY: { monthly: 1000, annual: 12000, note: 'Since 2023' },
-  CZ: { monthly: 700, annual: 8400 },
+  BE: { monthly: 2234, annual: 26808 },
+  BG: { monthly: 620, annual: 7440 },
+  HR: { monthly: 1050, annual: 12600 },
+  CY: { monthly: 1088, annual: 13056, note: 'Since 2023' },
+  CZ: { monthly: 923, annual: 11076 },
   DK: { monthly: null, annual: null, note: 'Collective ~€3,000/mo', effective: 3000 },
   EE: { monthly: 946, annual: 11352 },
   FI: { monthly: null, annual: null, note: 'Collective ~€1,800/mo', effective: 1800 },
-  FR: { monthly: 1802, annual: 21624 },
-  DE: { monthly: 2054, annual: 24648, note: '€12.82/hr' },
-  EL: { monthly: 910, annual: 10920 },
-  HU: { monthly: 675, annual: 8100 },
-  IE: { monthly: 2146, annual: 25752, note: '€13.50/hr' },
+  FR: { monthly: 1867, annual: 22404 },
+  DE: { monthly: 2343, annual: 28116, note: '€13.90/hr' },
+  EL: { monthly: 1073, annual: 12876 },
+  HU: { monthly: 906, annual: 10872 },
+  IE: { monthly: 2391, annual: 28692 },
   IT: { monthly: null, annual: null, note: 'Collective ~€1,200/mo', effective: 1200 },
-  LV: { monthly: 700, annual: 8400 },
-  LT: { monthly: 924, annual: 11088 },
-  LU: { monthly: 2571, annual: 30852, note: 'Highest in EU' },
-  MT: { monthly: 835, annual: 10020 },
-  NL: { monthly: 2070, annual: 24840, note: '€13.68/hr' },
-  PL: { monthly: 1012, annual: 12144 },
-  PT: { monthly: 956, annual: 11472 },
-  RO: { monthly: 606, annual: 7272 },
-  SK: { monthly: 816, annual: 9792 },
-  SI: { monthly: 1253, annual: 15036 },
-  ES: { monthly: 1323, annual: 15876 },
+  LV: { monthly: 780, annual: 9360 },
+  LT: { monthly: 1153, annual: 13836 },
+  LU: { monthly: 2771, annual: 33252, note: 'Highest in EU' },
+  MT: { monthly: 994, annual: 11928 },
+  NL: { monthly: 2338, annual: 28056 },
+  PL: { monthly: 1119, annual: 13428 },
+  PT: { monthly: 1073, annual: 12876 },
+  RO: { monthly: 850, annual: 10200 },
+  SK: { monthly: 915, annual: 10980 },
+  SI: { monthly: 1482, annual: 17784 },
+  ES: { monthly: 1425, annual: 17100 },
   SE: { monthly: null, annual: null, note: 'Collective ~€2,200/mo', effective: 2200 }
 };
 
@@ -92,12 +93,15 @@ const OECD_EU_MEMBERS = [
 ];
 
 // Non-OECD EU members need fallback data
+// Source: Eurostat average full-time adjusted salary per employee (nama_10_fte)
+// BG, CY, RO: 2025 (published Nov 2026); HR, MT: 2024
+// Median is not stored here - it is estimated from the average in the handler
 const NON_OECD_EU = {
-  BG: { avgSalary: 14400, medSalary: 10800, year: '2023' },   // Bulgaria
-  HR: { avgSalary: 19200, medSalary: 15600, year: '2023' },   // Croatia
-  CY: { avgSalary: 28800, medSalary: 22800, year: '2023' },   // Cyprus
-  MT: { avgSalary: 27600, medSalary: 22200, year: '2023' },   // Malta
-  RO: { avgSalary: 17400, medSalary: 12600, year: '2023' }    // Romania
+  BG: { avgSalary: 16201, year: '2025' },   // Bulgaria
+  HR: { avgSalary: 23446, year: '2024' },   // Croatia
+  CY: { avgSalary: 29547, year: '2025' },   // Cyprus
+  MT: { avgSalary: 33499, year: '2024' },   // Malta
+  RO: { avgSalary: 20818, year: '2025' }    // Romania
 };
 
 // =====================================================
@@ -385,7 +389,7 @@ export async function GET() {
         salary: 'OECD Average Annual Wages + Baltic national statistics',
         unemployment: 'Eurostat (une_rt_m)',
         employment: 'Eurostat (lfsi_emp_a)',
-        minimumWage: 'Eurostat + national sources (January 2025)'
+        minimumWage: 'Eurostat (July 2026)'
       },
       balticOverrides: Object.fromEntries(
         Object.entries(BALTIC_OVERRIDES).map(([code, data]) => [
